@@ -177,22 +177,35 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   .panel{padding:14px;border-radius:16px}
   .board{border-radius:16px}
 }
-#concert { margin-bottom: 24px; }
-#concert .concert-table { overflow-x: auto; }
-#concert table { width: 100%; border-collapse: collapse; font-size: 14px; }
-#concert th, #concert td { padding: 10px 8px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
-#concert th { white-space: nowrap; }
-#concert p { color: var(--muted); font-size: 13px; }
+#concert {border-top:4px solid var(--b2)}
+#concert p {margin:0;font-size:13px;color:var(--muted)}
+#concert a {color:var(--b1);text-underline-offset:3px}
+#concert #concert-summary {color:var(--ink);font-size:15px}
+#concert table {width:100%;border-collapse:collapse;font-size:14px;line-height:1.6}
+#concert th,#concert td {padding:12px 9px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;white-space:pre-line}
+#concert th {font-size:12px;color:var(--muted)}
+#concert td:first-child {width:27%;font-weight:700}
+#concert td:nth-child(4) {font-weight:700;color:var(--b1)}
+#concert td p {font-weight:400;margin-top:4px}
+#concert tbody tr:first-child {background:var(--chip)}
+@media(max-width:760px){
+  #concert table,#concert tbody {display:block}
+  #concert thead {display:none}
+  #concert tr {display:grid;grid-template-columns:1fr 1fr;padding:10px;border-bottom:1px solid var(--line)}
+  #concert td,#concert td:first-child {width:auto;border:none;padding:5px}
+  #concert td:first-child,#concert td:nth-child(4),#concert td:last-child {grid-column:1/-1}
+  #concert td:nth-child(3) {text-align:right}
+}
 </style>
 </head>
 <body>
 <div class="wrap">
   <section class="sec panel" id="concert" aria-labelledby="concert-h" hidden>
-    <div class="sec-h"><h2 id="concert-h">1 月 22 日 · 北京出发去启德体育场</h2><p>周五 19:30 开演 · 目标 18:00 到场</p></div>
+    <div class="sec-h"><h2 id="concert-h">香港 → 北京 · 返程推荐</h2><p>2027 年 1 月 23 或 24 日出发 · 24 日 22:00 前落地</p></div>
     <p id="concert-summary"></p>
-    <div class="concert-table"><table><thead><tr><th scope="col">路线</th><th scope="col">所见航班</th><th scope="col">机票起价</th><th scope="col">单程交通预算</th><th scope="col">预计到场 / 门到门</th></tr></thead><tbody id="concert-rows"></tbody></table></div>
+    <table><thead><tr><th>推荐顺序 / 理由</th><th>香港起飞 → 北京落地</th><th>含税起价</th><th>全程交通费 / 分段预算</th><th>全程耗时 / 到东直门</th></tr></thead><tbody id="concert-rows"></tbody></table>
     <p id="concert-note"></p>
-    <p><a href="https://member.kaitaksportspark.com.hk/getting-here">场馆交通</a> · <a href="https://www.highspeed.mtr.com.hk/sc/main/buy-ticket.html">跨境高铁购票</a> · <a href="https://www.highspeed.mtr.com.hk/res/pdf/rmb-published-fare-chart.pdf">高铁票价表</a> · <a href="https://i.hzmbus.com/info/customer/fare.html">金巴票价</a></p>
+    <p>携程查价　<a href="https://flights.ctrip.com/online/list/oneway-hkg-bjs?depdate=2027-01-23">1 月 23 日</a> · <a href="https://flights.ctrip.com/online/list/oneway-hkg-bjs?depdate=2027-01-24">1 月 24 日</a>　交通参考　<a href="https://www.mtr.com.hk/en/customer/tickets/tf_index.html">港铁票价</a> · <a href="https://www.mtr.com.hk/en/customer/services/timetable_index.html">首班车</a> · <a href="https://zdb.beijing.gov.cn/zwgk/tzgg/202503/P020250514822595020461.pdf#page=134">北京机场线</a> · <a href="https://jtw.beijing.gov.cn/czqc/zxts/202303/t20230310_2933641.html">夜间出租车</a></p>
   </section>
   <header class="top">
     <div class="eyebrow"><span class="pill">携程 · 每晚扫描</span><span>北京出发 · 周五去周日回</span><span class="num" id="gen"></span></div>
@@ -288,7 +301,7 @@ let mode = store.get("radar-mode") || "hit", sort = store.get("radar-sort") || "
 let DEST = {}, scanned = new Set();
 
 async function renderConcert() {
-  if (new Date() >= new Date("2027-01-22T19:30:00+08:00")) return;
+  if (new Date() >= new Date("2027-01-24T22:00:00+08:00")) return;
   try {
     const response = await fetch("concert-20270122.json", {cache: "no-store"});
     if (!response.ok) return;
@@ -298,7 +311,7 @@ async function renderConcert() {
     $("concert-rows").replaceChildren(...report.rows.map((row, index) => {
       const tr = document.createElement("tr");
       const link = document.createElement("a");
-      link.href = "https://flights.ctrip.com/online/list/oneway-bjs-" + row.code.toLowerCase() + "?depdate=2027-01-22&cabin=y_s_c_f&adult=1&child=0&infant=0";
+      link.href = "https://flights.ctrip.com/online/list/oneway-hkg-bjs?depdate=" + row.date;
       link.textContent = (index + 1) + ". " + row.route;
       const route = tr.insertCell();
       route.append(link);
