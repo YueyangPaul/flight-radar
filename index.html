@@ -259,7 +259,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
           <label>携程三字码<input id="f-code" maxlength="3" placeholder="CTU" style="text-transform:uppercase"></label>
           <label>类型<select id="f-intl"><option value="0">国内</option><option value="1">国际</option></select></label>
           <label>代理机场说明（可空）<input id="f-proxy" placeholder="如：经深圳"></label>
-          <label>零请假阈值（可空）<input id="f-thr" inputmode="numeric" placeholder="默认 1200 / 2000"></label>
+          <label>零请假往返预算（可空）<input id="f-thr" inputmode="numeric" placeholder="默认 1200 / 2000"></label>
           <button class="btn" id="f-add">加入列表</button>
         </div>
         <datalist id="known"></datalist>
@@ -271,7 +271,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   <footer class="notes">
     <div><h3>零请假怎么算</h3><p>去程须周五首都机场 21:15 及以后、大兴 22:00 及以后起飞，或周六出发；更早的周五航班一律算请一天假。返程 22:30 前落地正常，22:31 到次日 00:30 降一级，更晚的排除。请一天假的组合还要比同周末零请假组合便宜（国内 ≥200 元、国际 ≥500 元，且都 ≥20%）才算低于阈值。</p></div>
     <div><h3>价格是什么价</h3><p>国内用携程列表页的「往返总价起」再加机建燃油约 280 元推算，国际直接用「往返含税价起」。都是列表页起价，没有进订单页核验，下单前以携程实际价格为准。热力图是低价日历接口的周五去程 + 周日回程单程最低价相加，不看起飞时刻，只用来挑要精查的周末。</p></div>
-    <div><h3>阈值和城市</h3><p>每个目的地按提前期分三档（0–60、61–180、181–365 天），用最近 60 天日历样本算收缩后的 P20，样本不够时用冷启动阈值；每天只往新值挪 20%，避免一天一个样。具体某个周末的阈值按提前期在三档之间平滑过渡，不会跨档突变。往返超过 2500 元一律不算低价。新加的城市先用默认阈值，几天后自动换成动态阈值。城市列表改动在下一次每晚扫描（约 22:00）时生效。</p></div>
+    <div><h3>越早订，折扣要求越高</h3><p>以各城市往返预算为基准。提前 180 天及以上最多按 80% 筛选，90–179 天按 90%，30–89 天按 100%，14–29 天按 105%，不足 14 天按 110%。零请假上限 2,500 元，请一天假按该城市原比例降低。最近 60 天的日历低价（平滑后的第 20 百分位）只能压低门槛。按网页更新日计算提前天数，报价日期见各行。城市改动在下次晚间扫描时生效。</p></div>
   </footer>
 </div>
 
@@ -357,7 +357,7 @@ function renderHeader(){
   const best = z[0] || hits[0];
   $("lede").innerHTML = hits.length
     ? `最近 ${D.window} 天精查了 <b>${D.listing.length}</b> 个目的地×周末组合，<b>${hits.length}</b> 个低于阈值，其中不用请假的 <b>${z.length}</b> 个。${best ? `最值得看的是 <b>${esc(best.d)} ${cn(best.dep)}</b>，${esc(best[best.hit].time)} 起飞，约 <b>${yuan(best[best.hit].est)}</b>。` : ""}价格是列表推算，下单前再看一眼携程。`
-    : `最近 ${D.window} 天精查了 <b>${D.listing.length}</b> 个目的地×周末组合，暂时没有低于阈值的。全年哪些周末日历价偏低，看下面的热力图。`;
+    : `最近 ${D.window} 天精查了 <b>${D.listing.length}</b> 个目的地×周末组合，已有报价中暂时没有符合筛选条件的组合。全年哪些周末日历价偏低，看下面的热力图。`;
   const L = D.list_run, C = D.cal_run;
   $("stats").innerHTML = [L && `<span>列表精查 <b>${esc(L.at)}</b> · ${L.attempts} 次查询 · ${L.obs} 条报价</span>`,
     C && `<span>日历预筛 <b>${esc(C.at)}</b> · ${D.dests.length} 条航线</span>`].filter(Boolean).join("");
@@ -397,17 +397,17 @@ function renderBoard(){
   const lvOrder = c => c.hit === "zero" ? 0 : c.hit === "one" ? 1 : 2;
   items.sort(sort === "date" ? (a, b) => a.dep.localeCompare(b.dep) || lvOrder(a) - lvOrder(b) || deal(a) - deal(b) : (a, b) => lvOrder(a) - lvOrder(b) || deal(a) - deal(b));
   $("board-sub").textContent = `最近 ${D.window} 天的列表页精查 · ${items.length} 组${mode === "hit" ? "低于阈值" : ""}`;
-  if (!items.length){ $("board").innerHTML = `<div class="board-empty">${mode === "hit" ? `${sel === "全部" ? "" : esc(sel) + " "}最近没有低于阈值的周末。切到「全部精查」能看到所有查过的价格。` : "最近没精查过这个目的地。日历价接近阈值时，每晚的扫描会自动挑它去查。"}</div>`; return; }
+  if (!items.length){ $("board").innerHTML = `<div class="board-empty">${mode === "hit" ? `${sel === "全部" ? "" : esc(sel) + " "}已有报价中暂时没有符合筛选条件的周末。切到「全部精查」能看到所有查过的价格。` : "最近没精查过这个目的地。日历价接近阈值时，每晚的扫描会自动挑它去查。"}</div>`; return; }
   const today = day(D.today);
   const row = c => {
     const x = c.hit ? c[c.hit] : (c.zero || c.one), lv = c.hit || (x === c.zero ? "zero" : "one"), t = lv === "zero" ? c.zt : c.ot;
     const other = lv === "zero" ? c.one : c.zero;
     const dd = DEST[c.d] || {};
-    const alt = other ? `另有${lv === "zero" ? "需请假" : "零请假"}：<b>${esc(other.time)}</b> 起飞 ≈<b>${yuan(other.est)}</b>（${other.diff < 0 ? "低" : "高"} ${Math.abs(other.diff)}）` : (lv === "one" ? "这个周末没有零请假的去程" : "");
+    const alt = other ? `另有${lv === "zero" ? "需请假" : "零请假"}（阈值 ${lv === "zero" ? c.ot : c.zt}） <b>${esc(other.time)}</b> 起飞 ≈<b>${yuan(other.est)}</b>（${other.diff < 0 ? "低" : other.diff === 0 ? "持平" : "高"}${other.diff ? " " + Math.abs(other.diff) : ""}）` : (lv === "one" ? "这个周末没有零请假的去程" : "");
     return `<div class="row ${c.hit ? "" : "dim"}">
       <div class="r-city"><b>${esc(c.d)}${dd.proxy ? `<small>${esc(dd.proxy)}</small>` : ""}</b><span class="lv ${lv}">${lv === "zero" ? "零请假" : "需请假"}</span></div>
       ${legHtml(x, "out")}${retHtml(x, c)}
-      <div class="r-price"><span class="p">${x.domestic_add ? "≈" : ""}${yuan(x.est)}</span><span class="d ${x.diff < 0 ? "neg" : "pos"}">${x.diff < 0 ? "低" : "高"} ${Math.abs(x.diff)}</span><span class="th">阈值 ${t} · ${esc(c.at)} 查</span></div>
+      <div class="r-price"><span class="p">${x.domestic_add ? "≈" : ""}${yuan(x.est)}</span><span class="d ${x.diff < 0 ? "neg" : "pos"}">${x.diff < 0 ? "低" : x.diff === 0 ? "持平" : "高"}${x.diff ? " " + Math.abs(x.diff) : ""}</span><span class="th">阈值 ${t} · ${esc(c.tsrc)}<br>${esc(c.at)} 查</span></div>
       <a class="go" href="${esc(c.url)}" target="_blank" rel="noopener" aria-label="在携程打开 ${esc(c.d)} ${md(c.dep)}">↗</a>
       ${alt ? `<div class="alt">${alt}${x.domestic_add ? ` · 列表 ${yuan(x.price)} 起 + 机建燃油约 280` : ""}</div>` : (x.domestic_add ? `<div class="alt">列表 ${yuan(x.price)} 起 + 机建燃油约 280</div>` : "")}
     </div>`;
@@ -450,21 +450,18 @@ function defaultInfo(){
   (sel === "全部" ? D.dests : [DEST[sel]]).forEach(d => (D.heat[d.name] || []).forEach((v, i) => { if (v && (!best || v[1] < best[2])) best = [d.name, i, v[1]]; }));
   if (best) info(best[0], best[1], true); else $("heat-info").innerHTML = `<span>这次日历接口没有返回价格（缓存缺口，不代表没航班）。</span>`;
 }
-// 阈值按提前期在三档锚点之间线性插值（与 scripts/threshold_curve.py 同口径）
-function thrAt(T, lead, k){
-  const A = D.anchors || [30, 120, 273], Y = ["0_60", "61_180", "181_365"].map(b => T[b][k]);
-  if (lead <= A[0]) return Y[0];
-  for (let i = 1; i < A.length; i++) if (lead <= A[i]) return Math.round(Y[i-1] + (Y[i] - Y[i-1]) * (lead - A[i-1]) / (A[i] - A[i-1]));
-  return Y[A.length - 1];
+// 日历和列表共用本轮预算档位。
+function tierAt(tiers, lead){
+  return tiers.slice().reverse().find(t => lead >= t.start);
 }
 function info(d, i, isDefault){
   const v = D.heat[d][i], w = D.weeks[i], ret = addDays(w, 2);
-  const lead = Math.round((day(w) - day(D.cal_at.slice(0, 10))) / 864e5);
-  const t = {z: thrAt(DEST[d].thr, lead, "z")};
+  const lead = Math.max(0, Math.round((day(w) - day(D.today)) / 864e5));
+  const t = tierAt(DEST[d].thr, lead);
   const sc = D.listing.find(c => c.d === d && c.dep === w);
   $("heat-info").innerHTML = `${isDefault ? `<span class="muted">日历最低：</span>` : ""}<span class="k">${esc(d)} ${md(w)} 周五 → ${md(ret)} 周日</span>` +
     `<span class="mono">${yuan(v[0])}${v.length > 2 ? `（去 ${v[2]} + 回 ${v[3]}）` : ""}</span>` +
-    `<span>零请假阈值 <span class="mono">${t.z}</span>（提前 ${lead} 天）· ${Math.round(v[1] * 100)}%</span>` +
+    `<span>零请假阈值 <span class="mono">${t.z}</span>（提前 ${lead} 天 · ${esc(t.source)}）· ${Math.round(v[1] * 100)}%</span>` +
     (sc ? `<span>已精查：${sc.zero ? `零请假 ${esc(sc.zero.time)} 起飞 <span class="mono">≈${yuan(sc.zero.est)}</span>` : "没有零请假去程"}${sc.one ? ` · 需请假 ${esc(sc.one.time)} <span class="mono">≈${yuan(sc.one.est)}</span>` : ""}</span>` : `<span class="muted">还没精查</span>`);
 }
 function renderLegend(){
